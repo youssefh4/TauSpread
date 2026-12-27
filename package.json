@@ -1,0 +1,11 @@
+{
+  "name": "brumina-tauspread",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BRUMINA: TauSpread — Interactive 3D Connectome & Tau Propagation Defense Game",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "serve": "python -m http.server 8080"
+  }
+}

@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#150F33" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>BRUMINA: TauSpread — 3D Playable Brain Adventure &amp; Research Demo</title>
+  <link rel="icon" type="image/png" href="./public/mascot/idle.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Fullscreen 3D Brain World Viewport -->
+    <div id="viewport" class="viewport"></div>
+
+    <!-- Live Lobe Sensory Effects Overlay (Occipital Blur / Temporal Glitch) -->
+    <div id="sensory-vignette" class="sensory-vignette" aria-hidden="true"></div>
+    <div id="sensory-banner" class="sensory-banner hidden" role="status"></div>
+
+    <!-- Floating 3D-Projected Combat Popups & Desktop Hover Tooltip -->
+    <div id="popup-layer" class="popup-layer" aria-hidden="true"></div>
+    <div id="hover-tooltip" class="hover-tooltip hidden" role="status"></div>
+
+    <!-- Top Navigation Bar -->
+    <header class="top-bar">
+      <button id="brand-btn" class="brand-pill" aria-label="BRUMINA TauSpread Home">
+        <img src="./public/mascot/idle.png" alt="" class="brand-icon" />
+        <span class="brand-text">
+          <strong>BRUMINA</strong>
+          <small>TauSpread</small>
+        </span>
+      </button>
+
+      <div class="top-right-group">
+        <nav class="nav-tabs" aria-label="Primary Modes">
+          <button class="nav-tab active" data-tab="explore">Explore</button>
+          <button class="nav-tab nav-tab-play" data-tab="play">Play</button>
+          <button class="nav-tab" data-tab="research">Research</button>
+          <button class="nav-tab" data-tab="about">About</button>
+        </nav>
+        <button id="sound-toggle-btn" class="sound-btn" aria-label="Toggle Sound" title="Sound On/Off">🔊</button>
+      </div>
+    </header>
+
+    <!-- FIRST-60-SECONDS FLOATING WELCOME CARD -->
+    <section id="welcome-card" class="welcome-card" aria-label="Welcome to BRUMINA TauSpread">
+      <img src="./public/mascot/idle.png" alt="BRUMINA brain mascot waving" class="welcome-mascot" />
+      <div class="welcome-body">
+        <div class="poster-badge-row">
+          <span class="poster-pill">CAIRO UNIVERSITY</span>
+          <span class="poster-pill orange">3D PLAYABLE HERO</span>
+        </div>
+        <h1>BRUMINA: <span>TauSpread</span></h1>
+        <p>Dive straight <strong>inside a sculpted 3D brain</strong> as BRUMINA! Fly through glowing cortical vaults &amp; neural highways, smash spiky Tau Tangles, and rescue your personal memories across 5 chapters + Endless Mode.</p>
+        <div class="welcome-actions">
+          <button id="welcome-play-btn" class="btn-primary">Dive Into Your Mind</button>
+          <button id="welcome-explore-btn" class="btn-secondary">Explore 3D Science</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXPLORE MODE: LIVE SCIENCE SANDBOX HUD -->
+    <section id="explore-hud" class="explore-hud hidden" aria-label="Explore Mode HUD">
+      <div class="live-telemetry">
+        <div class="tele-item">
+          <span class="tele-label">Horizon</span>
+          <strong id="exp-year">Yr 0.0</strong>
+          <span class="tele-tag">Accelerated</span>
+        </div>
+        <div class="tele-item">
+          <span class="tele-label">Stage</span>
+          <strong id="exp-stage">Braak I–II</strong>
+        </div>
+        <div class="tele-item">
+          <span class="tele-label">Mean τ</span>
+          <strong id="exp-mean">0.03</strong>
+        </div>
+      </div>
+
+      <div id="exp-region-pill" class="region-pill">
+        <span class="region-dot"></span>
+        <span id="exp-region-text">Tap any brain region to inspect &amp; seed +τ</span>
+      </div>
+
+      <aside id="explore-drawer" class="explore-drawer collapsed">
+        <div class="drawer-quickbar">
+          <button id="exp-play-btn" class="icon-btn" aria-label="Play or Pause">⏸ Pause</button>
+          <button id="exp-reset-btn" class="icon-btn" aria-label="Reset Simulation">↺ Reset</button>
+          <button id="exp-amyloid-quick" class="chip-toggle pos" aria-label="Toggle Amyloid Status">Aβ+</button>
+          <button id="exp-drawer-toggle" class="icon-btn drawer-toggle-btn" aria-expanded="false">Controls ▲</button>
+        </div>
+
+        <div class="drawer-content">
+          <div class="ctrl-group">
+            <div class="ctrl-head">
+              <span>Propagation Model</span>
+              <span class="ctrl-sub" id="exp-mode-note">82-ROI Connectome</span>
+            </div>
+            <div class="segmented" role="group" aria-label="Propagation Model">
+              <button class="seg-btn active" data-model="network">Network Fisher-KPP</button>
+              <button class="seg-btn" data-model="spherical">Spherical (Cortical)</button>
+            </div>
+            <p id="exp-spherical-hint" class="tiny-hint hidden">
+              Spherical Harmonics models only the 68 outer cortical regions — notice the 14 deep subcortical hubs freeze!
+            </p>
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-head">
+              <span>SuStaIn Tau Subtype</span>
+              <span class="ctrl-sub">Epicenter Preset</span>
+            </div>
+            <div class="subtype-grid">
+              <button class="sub-btn active" data-subtype="limbic">Limbic</button>
+              <button class="sub-btn" data-subtype="mtl_sparing">MTL-Sparing</button>
+              <button class="sub-btn" data-subtype="posterior">Posterior</button>
+              <button class="sub-btn" data-subtype="lateral_temporal">Lat. Temporal</button>
+            </div>
+          </div>
+
+          <div class="ctrl-group sliders-group">
+            <label class="slider-row">
+              <span>Growth α <small>(Aβ+ ≈ 3.3× Aβ−)</small></span>
+              <strong id="val-alpha">0.28</strong>
+              <input id="slider-alpha" type="range" min="0" max="0.60" step="0.01" value="0.28" />
+            </label>
+            <label class="slider-row">
+              <span>Diffusivity β <small>(Axonal spread)</small></span>
+              <strong id="val-beta">0.16</strong>
+              <input id="slider-beta" type="range" min="0" max="0.50" step="0.01" value="0.16" />
+            </label>
+            <label class="slider-row">
+              <span>Time Speed <small>(Visual yr/s)</small></span>
+              <strong id="val-speed">0.70×</strong>
+              <input id="slider-speed" type="range" min="0.2" max="2.2" step="0.1" value="0.7" />
+            </label>
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-head">
+              <span>Live Tau Burden</span>
+              <div class="chart-legend">
+                <span><i class="lg-dot orange"></i>Mean</span>
+                <span><i class="lg-dot lav"></i>Cort</span>
+                <span><i class="lg-dot teal"></i>Sub</span>
+              </div>
+            </div>
+            <canvas id="explore-chart" class="explore-chart"></canvas>
+          </div>
+
+          <div class="ctrl-footer">
+            <button id="exp-cam-reset" class="mini-btn">Reset View</button>
+            <div class="quality-wrap">
+              <span>FX:</span>
+              <button class="mini-btn active" data-quality="auto">Auto</button>
+              <button class="mini-btn" data-quality="high">High</button>
+              <button class="mini-btn" data-quality="eco">Eco</button>
+            </div>
+          </div>
+          <p class="illustrative-note">Synthetic 82-ROI graph · Accelerated timescale · Illustrative model only</p>
+        </div>
+      </aside>
+    </section>
+
+    <!-- PLAY MODE: 3D PLAYABLE HERO ARCADE-STORY HUD -->
+    <section id="game-hud" class="game-hud hidden" aria-label="Playable Hero HUD">
+      <div class="game-top-bar">
+        <div class="health-box">
+          <div class="health-head">
+            <span id="game-level-badge" class="lvl-pill">CH 1</span>
+            <span id="game-health-label">Health <strong>98%</strong></span>
+            <span id="game-year-label" class="yr-pill">Yr 0.0 / 18</span>
+          </div>
+          <div class="health-track">
+            <div id="game-health-fill" class="health-fill" style="width:98%"></div>
+            <div class="health-marker m-lose" title="Defeat below 35%"></div>
+            <div class="health-marker m-win" title="Win target 55%"></div>
+          </div>
+        </div>
+        <div class="game-top-actions">
+          <button id="game-speed-btn" class="sm-ctrl-btn" aria-label="Toggle Speed">1×</button>
+          <button id="game-pause-btn" class="sm-ctrl-btn" aria-label="Pause Game">⏸</button>
+          <button id="game-restart-btn" class="sm-ctrl-btn" aria-label="Restart Chapter">↺</button>
+          <button id="game-hub-btn" class="sm-ctrl-btn" aria-label="Chapters and Album">☰</button>
+        </div>
+      </div>
+
+      <!-- Tappable 3-Memory Crystal Strip (tap any pill to Rocket-Dash straight to it!) -->
+      <div id="memory-strip" class="memory-strip" aria-label="Memory Crystals to Protect"></div>
+
+      <!-- Compact Reactive Story / Alert Banner -->
+      <div id="mascot-dock" class="mascot-dock hidden" aria-live="polite">
+        <img id="mascot-img" src="./public/mascot/idle.png" alt="BRUMINA Mascot" class="mascot-sprite" />
+        <div id="mascot-bubble" class="mascot-bubble">
+          <span id="mascot-text"></span>
+        </div>
+      </div>
+
+      <!-- Bottom Arcade Controls: Left Virtual Thumbstick + Center Gauges + Right 4-Button Ability Pad -->
+      <div class="arcade-bottom">
+        <!-- Bottom-Left Virtual Thumbstick -->
+        <div class="joystick-wrap">
+          <div id="joystick-zone" class="joystick-zone" role="application" aria-label="Move BRUMINA joystick">
+            <div class="joystick-ring">
+              <div id="joystick-knob" class="joystick-knob"></div>
+            </div>
+          </div>
+          <span class="joy-hint">Drag · WASD</span>
+        </div>
+
+        <!-- Center Energy + Overdrive Fever Bars -->
+        <div class="center-gauges">
+          <div class="combo-row">
+            <span id="game-score-pill" class="score-pill">0 PTS</span>
+            <span id="game-combo-pill" class="combo-pill hidden">2× COMBO</span>
+          </div>
+          <div class="mini-meter">
+            <div class="meter-head">
+              <span>⚡ Energy</span>
+              <strong id="game-energy-text">56</strong>
+            </div>
+            <div class="meter-track"><div id="game-energy-fill" class="meter-fill energy" style="width:48%"></div></div>
+          </div>
+          <div class="mini-meter">
+            <div class="meter-head">
+              <span id="overdrive-label">🔥 Overdrive</span>
+              <strong id="game-overdrive-text">0%</strong>
+            </div>
+            <div class="meter-track"><div id="game-overdrive-fill" class="meter-fill overdrive" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <!-- Bottom-Right 2x2 Arcade Ability Pad -->
+        <div class="ability-pad" aria-label="Hero Abilities">
+          <button id="btn-dash" class="abil-btn abil-dash" title="Rocket Dash (Shift)">
+            <span class="a-icon">🚀</span>
+            <span class="a-name">Dash</span>
+            <small class="a-cost free">FREE</small>
+            <span id="cd-dash" class="cd-badge hidden"></span>
+          </button>
+          <button id="btn-pulse" class="abil-btn abil-pulse" title="Resonance Pulse (Space)">
+            <span class="a-icon">⚡</span>
+            <span class="a-name">Pulse</span>
+            <small id="cost-pulse" class="a-cost">18⚡</small>
+            <span id="cd-pulse" class="cd-badge hidden"></span>
+          </button>
+          <button id="btn-swarm" class="abil-btn abil-swarm" title="Microglia Swarm (Q)">
+            <span class="a-icon">🛸</span>
+            <span class="a-name">Swarm</span>
+            <small id="cost-swarm" class="a-cost">22⚡</small>
+            <span id="cd-swarm" class="cd-badge hidden"></span>
+          </button>
+          <button id="btn-firewall" class="abil-btn abil-shield" title="Hub Shield (E)">
+            <span class="a-icon">🛡️</span>
+            <span class="a-name">Shield</span>
+            <small id="cost-firewall" class="a-cost">16⚡</small>
+            <span id="cd-firewall" class="cd-badge hidden"></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MID-CHAPTER STORY DILEMMA MODAL -->
+    <div id="dilemma-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Story Crisis Choice">
+      <div class="modal-sheet dilemma-sheet">
+        <div class="dilemma-head">
+          <img src="./public/mascot/worried.png" alt="BRUMINA alert" class="dilemma-mascot" />
+          <div>
+            <span class="poster-pill orange">CRISIS DECISION</span>
+            <h2 id="dilemma-title">Limbic Tremor!</h2>
+          </div>
+        </div>
+        <p id="dilemma-prompt" class="dilemma-prompt"></p>
+        <div id="dilemma-choices" class="dilemma-choices"></div>
+      </div>
+    </div>
+
+    <!-- PLAY HUB MODAL (Story Chapters + Endless + Upgrade Lab + Memory Album) -->
+    <div id="play-hub-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Chapters, Upgrades, and Memory Album">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <span class="poster-pill orange">ENTER YOUR MIND</span>
+            <h2>Memory Keeper</h2>
+          </div>
+          <div class="star-bank-pill" id="hub-star-bank">★ 0 / 15</div>
+          <button id="hub-close-btn" class="close-btn" aria-label="Close">✕</button>
+        </div>
+
+        <div class="hub-tabs three-tabs">
+          <button class="hub-tab active" data-hubtab="levels">Chapters</button>
+          <button class="hub-tab" data-hubtab="upgrades">Upgrades <span id="upgrade-dot" class="upgrade-dot hidden"></span></button>
+          <button class="hub-tab" data-hubtab="album">Memories <span id="album-count-pill" class="mini-count">0/15</span></button>
+        </div>
+
+        <div id="hub-levels-pane" class="hub-pane">
+          <div id="levels-list" class="levels-list"></div>
+          <button id="start-endless-btn" class="endless-card">
+            <div class="endless-icon">♾️</div>
+            <div class="level-meta">
+              <strong>Endless Mind (Arcade Survival)</strong>
+              <small id="endless-best-text">Survive infinite waves · Smash Tangles · High Score</small>
+            </div>
+            <span class="poster-pill orange">PLAY</span>
+          </button>
+          <div class="judge-unlock-row">
+            <label class="switch-label">
+              <input type="checkbox" id="judge-unlock-toggle" />
+              <span>Judge / Demo Mode (unlock all 5 chapters immediately)</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="hub-upgrades-pane" class="hub-pane hidden">
+          <div class="upgrade-intro">
+            <img src="./public/mascot/dumbbell.png" alt="BRUMINA training" class="upgrade-mascot" />
+            <div>
+              <strong>Power Up Your Hero!</strong>
+              <p>Available Stars: <strong id="avail-stars-text" class="orange-text">0★</strong>. Re-spec anytime for free.</p>
+            </div>
+          </div>
+          <div id="upgrades-list" class="upgrades-list"></div>
+          <div class="upgrade-footer">
+            <button id="refund-upgrades-btn" class="btn-ghost">↺ Refund Stars</button>
+            <button id="reset-save-btn" class="btn-ghost danger">Reset Progress</button>
+          </div>
+        </div>
+
+        <div id="hub-album-pane" class="hub-pane hidden">
+          <p class="album-lead">Every glowing Memory Crystal you rescue in the 3D brain unlocks permanently here. (Customize titles anytime in <code>src/memories.js</code>.)</p>
+          <div id="album-grid" class="album-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WIN / LOSE RESULT MODAL -->
+    <div id="result-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Chapter Result">
+      <div class="modal-sheet result-sheet">
+        <img id="result-mascot" src="./public/mascot/celebrating.png" alt="Mascot" class="result-mascot" />
+        <div id="result-stars" class="result-stars" aria-label="Star rating"></div>
+        <h2 id="result-title">Memories Rescued!</h2>
+        <p id="result-reason" class="result-reason"></p>
+
+        <div class="result-stats">
+          <div class="res-stat">
+            <span>Memories</span>
+            <strong id="res-memories">3 / 3</strong>
+          </div>
+          <div class="res-stat">
+            <span>Tangles Smashed</span>
+            <strong id="res-smashed">6</strong>
+          </div>
+          <div class="res-stat">
+            <span>Score</span>
+            <strong id="res-score">12,450</strong>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button id="res-next-btn" class="btn-primary">Next Chapter →</button>
+          <button id="res-album-btn" class="btn-secondary">Memory Album</button>
+          <button id="res-upgrade-btn" class="btn-secondary">Upgrades ★</button>
+          <button id="res-retry-btn" class="btn-ghost">Play Again</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESEARCH MODAL -->
+    <div id="research-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="BRUMINA Research Summary">
+      <div class="modal-sheet wide-sheet">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <h2>Research Overview</h2>
+          </div>
+          <button id="research-close-btn" class="close-btn" aria-label="Close Research">✕</button>
+        </div>
+        <div id="research-mount" class="modal-scroll-body"></div>
+      </div>
+    </div>
+
+    <!-- ABOUT MODAL -->
+    <div id="about-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="About BRUMINA">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <h2>About &amp; Credits</h2>
+          </div>
+          <button id="about-close-btn" class="close-btn" aria-label="Close About">✕</button>
+        </div>
+        <div id="about-mount" class="modal-scroll-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
